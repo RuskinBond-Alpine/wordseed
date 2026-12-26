@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wordseed: where English words come from</title>
 <meta name="description" content="A 3D map of English words and the older languages they grew from.">
 <meta property="og:title" content="Wordseed: where English words come from">
@@ -10,11 +10,9 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#2e5846">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%2390b98c' stroke-width='2' stroke-linecap='round'><path d='M16 16V3M16 16 27 9M16 16 27 23M16 16V29M16 16 5 23M16 16 5 9'/></g><circle cx='16' cy='16' r='4' fill='%2317342c'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/OrbitControls.js"}}</script>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -28,7 +26,10 @@
       role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <ul id="results" role="listbox" aria-label="Search results" hidden></ul>
   </div>
-  <button id="surprise" class="btn">Surprise me</button>
+  <nav>
+    <a class="btn soft" href="#saved">Saved</a>
+    <button id="surprise" class="btn">Surprise me</button>
+  </nav>
 </header>
 
 <main id="panel" tabindex="-1" aria-live="polite" hidden></main>
@@ -36,6 +37,8 @@
 <footer id="hint">
   <h1><span id="count"></span> English words, and where they grew from</h1>
   <p>Each seed is a word. The closer to the centre, the older the language. Drag to turn it, zoom in to read the words, or pick a name.</p>
+  <p class="today">Word of the day: <a id="today" href="#"></a></p>
+  <p class="small"><a href="#about">About and privacy</a></p>
 </footer>
 <div id="fail" hidden><p>The 3D map could not load. You can still search, or browse by origin:</p></div>
 

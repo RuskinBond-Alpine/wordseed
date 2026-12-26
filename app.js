@@ -1,4 +1,4 @@
-/* Wordseed. Data lives in words.js. This file: 1 data, 2 pages and search, 3 the 3D map. */
+/* Wordseed. Data lives in words.js. This file: 1 data, 2 saved words and word of the day, 3 pages and search, 4 the 3D map. */
 (() => {
 "use strict";
 const $ = s => document.querySelector(s);
@@ -42,7 +42,37 @@ if (byText.size !== words.length) problems.push("duplicate word");
 if (problems.length) console.warn("words.js:", problems);
 window.wordseed = { words, nodes, problems };
 
-/* ---------- 2. pages and search ---------- */
+/* ---------- 2. saved words and word of the day ---------- */
+// The iPhone app adds window.wordseedNative (see app/native.js). On the web it is missing, and everything still works.
+const native = window.wordseedNative, SITE = "https://ruskinbond-alpine.github.io/wordseed/", KEEP = "wordseed";
+let kept = { saved: [], daily: false, time: "09:00" };
+const readKept = json => { try { const k = JSON.parse(json); if (k && Array.isArray(k.saved)) kept = { ...kept, ...k }; } catch { } };
+try { readKept(localStorage.getItem(KEEP)); } catch { } // storage can be blocked, and then words are saved until the page closes
+function keep() {
+  const json = JSON.stringify(kept);
+  try { localStorage.setItem(KEEP, json); } catch { }
+  if (native) native.save(json);
+}
+const isSaved = w => kept.saved.includes(w.text);
+const savedWords = () => kept.saved.map(t => byText.get(plain(t))).filter(Boolean); // newest first
+
+const tales = words.filter(w => w.story && w.path.length > 2);
+const daily = tales.filter(w => !["slave", "assassin", "orchid", "manure"].includes(w.text)); // fine on the map, wrong as a cheerful daily greeting
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+let stride = Math.floor(daily.length * .618); while (gcd(stride, daily.length) > 1) stride++;
+// Steps through every word once before any repeats, and changes at the reader's own midnight.
+const wordOf = d => daily[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * stride % daily.length];
+function remind() { // the next 30 mornings; each time the app opens, the list is topped up
+  if (!native) return Promise.resolve(true);
+  const [h, m] = kept.time.split(":").map(Number), now = new Date(), list = [];
+  if (kept.daily) for (let i = 0; i < 31 && list.length < 30; i++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m), w = wordOf(at);
+    if (at > now) list.push({ at, title: `Word of the day: ${w.text}`, body: w.meaning, word: w.text });
+  }
+  return native.schedule(list);
+}
+
+/* ---------- 3. pages and search ---------- */
 const panel = $("#panel"), color = g => GROUPS[g][1];
 const href = w => "#word/" + encodeURIComponent(w.text);
 const page = w => SOURCE_PAGES[w.text] || w.text;
@@ -55,6 +85,8 @@ const chip = w => `<li><a href="${href(w)}" style="--c:${color(w.group)}"><i cla
 const bar = back => `<div class="bar">${back}<button class="link" data-close>Close</button></div>`;
 let map = null, current = null;
 
+const canShare = !!(native || navigator.share || navigator.clipboard);
+
 function wordPage(w) {
   const kin = leaves(w.root).filter(x => x !== w);
   const steps = w.path.map(n => n.word
@@ -63,7 +95,7 @@ function wordPage(w) {
   panel.innerHTML = bar(`<a class="link" style="text-decoration:none;--c:${color(w.group)}" href="#from/${w.group}"><i class="dot"></i>${GROUPS[w.group][0]}</a>`) +
     `<h2>${esc(w.text)}</h2>${w.meaning ? `<p class="meaning">${esc(w.meaning)}</p>` : ""}<p class="lede">${when(w)}</p>` +
     (w.story ? `<p class="story">${esc(w.story)}</p>` : "") +
-    `<div class="acts">${"speechSynthesis" in window ? `<button class="btn soft" data-say>Hear it</button>` : ""}${map ? `<button class="btn soft" data-replay>Replay the journey</button>` : ""}</div>` +
+    `<div class="acts">${"speechSynthesis" in window ? `<button class="btn soft" data-say>Hear it</button>` : ""}${map ? `<button class="btn soft" data-replay>Replay</button>` : ""}<button class="btn soft" data-save aria-pressed="${isSaved(w)}">${isSaved(w) ? "Saved" : "Save"}</button>${canShare ? `<button class="btn soft" data-share>Share</button>` : ""}</div>` +
     `<ol class="path" style="--c:${color(w.group)}">${steps}</ol>` +
     (kin.length ? `<h3>Grew from the same root</h3><ul class="chips">${kin.map(chip).join("")}</ul>` : "") +
     (w.path.some(n => n.form && n.form.startsWith("*")) ? `<p class="note">A star (*) marks a form nobody wrote down. Linguists worked it out by comparing later languages.</p>` : "") +
@@ -73,19 +105,39 @@ function groupPage(g) {
   const list = words.filter(w => w.group === g).sort((a, b) => a.text.localeCompare(b.text));
   panel.innerHTML = bar(`<span></span>`) + `<h2 class="area">${GROUPS[g][0]}</h2><p class="lede">${GROUPS[g][2]}</p><h3>${list.length} words</h3><ul class="chips">${list.map(chip).join("")}</ul>`;
 }
+function savedPage() {
+  const list = savedWords();
+  panel.innerHTML = bar(`<span></span>`) + `<h2 class="area">Saved words</h2>` + (list.length
+    ? `<p class="lede">Lit up on the dandelion, and kept only on this device.</p><h3>${list.length} ${list.length === 1 ? "word" : "words"}</h3><ul class="chips">${list.map(chip).join("")}</ul>`
+    : `<p class="lede">Nothing saved yet. Open a word and choose Save, and it will wait for you here.</p>`);
+}
+function aboutPage() {
+  panel.innerHTML = bar(`<span></span>`) + `<h2 class="area">About Wordseed</h2>
+    <p class="lede">A map of ${words.length.toLocaleString("en")} English words and the older languages they grew from.</p>` +
+    (native ? `<h3>Daily word</h3><label class="row"><span>Send me the word of the day</span><input type="checkbox" role="switch" id="daily" ${kept.daily ? "checked" : ""}></label>
+    <label class="row"><span>At</span><input type="time" id="time" required value="${esc(kept.time)}"></label><p class="note" id="dailynote" role="status"></p>` : "") +
+    `<h3>Privacy</h3><p>Wordseed has no accounts, ads or tracking. The words you save stay on this device.</p><p><a href="privacy.html">Read the privacy policy</a></p>
+    <h3>How accurate is it?</h3><p>Word histories are often debated. Dates are approximate, and sources can differ. Each word links to Merriam-Webster and Wiktionary so you can check further.</p>
+    <p>Spotted a mistake? ${out("https://github.com/RuskinBond-Alpine/wordseed/issues", "Report it on GitHub")}.</p>
+    <p class="note"><a href="licences.html">Open-source licences</a></p>`;
+  if (native && kept.daily) native.allowed(false).then(ok => { const note = $("#dailynote"); if (!ok && note) note.textContent = OFF; });
+}
+const OFF = "Notifications are off for Wordseed. You can turn them on in the Settings app, under Notifications.";
+const PAGES = { saved: savedPage, about: aboutPage };
 function route() {
   const [, kind, raw] = location.hash.match(/^#(word|from)\/(.+)$/) || [];
   let key = ""; try { key = raw ? decodeURIComponent(raw) : ""; } catch { }
   const w = kind === "word" && byText.get(plain(key)), g = kind === "from" && GROUPS[key] && key;
-  current = w ? { word: w } : g ? { group: g } : null;
+  const p = PAGES[location.hash.slice(1)] && location.hash.slice(1);
+  current = w ? { word: w } : g ? { group: g } : p ? { page: p, words: p === "saved" ? savedWords() : [] } : null;
   const was = panel.hidden; panel.hidden = !current;
   if (current && (was || shift >= stops()[2])) {
     if (phone.matches) { panel.classList.add("held"); rest(stops()[2]); panel.getBoundingClientRect(); panel.classList.remove("held"); } // start below the screen, then rise
     rest(phone.matches ? stops()[1] : 0);
   }
   document.body.classList.toggle("busy", !!current);
-  if (w) wordPage(w); else if (g) groupPage(g);
-  document.title = (w ? `${w.text}: ` : g ? `${GROUPS[g][0]}: ` : "Wordseed: ") + "where English words come from";
+  if (w) wordPage(w); else if (g) groupPage(g); else if (p) PAGES[p]();
+  document.title = (w ? `${w.text}: ` : g ? `${GROUPS[g][0]}: ` : p === "saved" ? "Saved words: " : "Wordseed: ") + "where English words come from";
   if (current) { panel.scrollTop = 0; if (!panel.contains(document.activeElement) && document.activeElement !== q) panel.focus({ preventScroll: true }); }
   map && map.show(current);
 }
@@ -97,10 +149,31 @@ panel.addEventListener("click", e => {
     const u = new SpeechSynthesisUtterance(current.word.text); u.lang = "en-GB"; u.rate = .85;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
+  const b = e.target.closest("[data-save],[data-share]"), w = current && current.word;
+  if (!b || !w) return;
+  if ("save" in b.dataset) {
+    kept.saved = isSaved(w) ? kept.saved.filter(t => t !== w.text) : [w.text, ...kept.saved]; keep();
+    b.textContent = isSaved(w) ? "Saved" : "Save"; b.setAttribute("aria-pressed", isSaved(w));
+  } else {
+    const it = { title: w.text, text: `${w.text}: ${w.meaning}`, url: SITE + href(w) };
+    if (native) native.share(it);
+    else if (navigator.share) navigator.share(it).catch(() => { }); // closing the share sheet counts as an error
+    else navigator.clipboard.writeText(it.url).then(() => "Link copied", () => "Could not copy").then(t => { b.textContent = t; setTimeout(() => b.textContent = "Share", 1800); });
+  }
+});
+panel.addEventListener("change", async e => {
+  if (e.target.id !== "daily" && e.target.id !== "time") return;
+  const box = $("#daily"), time = $("#time"), note = $("#dailynote"); note.textContent = "";
+  if (!time.value) time.value = kept.time;
+  if (box.checked && !kept.daily && !await native.allowed(true)) {
+    box.checked = false; note.textContent = OFF; return;
+  }
+  kept.daily = box.checked; kept.time = time.value; keep();
+  if (!await remind()) note.textContent = "The daily word could not be set. Please try again.";
 });
 $(".brand").addEventListener("click", e => { e.preventDefault(); home(); });
 $("#surprise").addEventListener("click", () => {
-  const pool = words.filter(w => w.story && w.path.length > 2 && !(current && current.word === w));
+  const pool = tales.filter(w => !(current && current.word === w));
   map && map.gust();
   location.hash = href(pool[Math.random() * pool.length | 0]);
 });
@@ -137,6 +210,12 @@ addEventListener("keydown", e => {
   if (e.key === "Escape" && current) home();
 });
 $("#count").textContent = words.length;
+function greet() { const w = wordOf(new Date()), a = $("#today"); a.textContent = w.text; a.href = href(w); }
+greet(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { greet(); remind(); } });
+if (native) {
+  native.onOpen(text => { const w = byText.get(plain(text)); if (w) location.hash = href(w); });
+  native.load().then(json => { if (json) readKept(json); else if (json === null) keep(); if (current) route(); remind(); });
+}
 addEventListener("hashchange", route); addEventListener("popstate", route);
 
 /* On a phone the panel is a sheet: drag its top edge up to read, down to put it away. */
@@ -171,7 +250,7 @@ phone.addEventListener("change", () => rest(phone.matches && !panel.hidden ? sto
 
 route();
 
-/* ---------- 3. the map ---------- */
+/* ---------- 4. the map ---------- */
 Promise.all([import("three"), import("three/addons/controls/OrbitControls.js")])
   .then(([T, { OrbitControls }]) => { map = buildMap(T, OrbitControls); wordseed.map = map; route(); })
   .catch(err => { console.error(err); $("#fail").insertAdjacentHTML("beforeend", `<ul class="chips">${Object.keys(GROUPS).map(k => `<li><a href="#from/${k}" style="--c:${color(k)}"><i class="dot"></i>${GROUPS[k][0]}</a></li>`).join("")}</ul>`); $("#fail").hidden = false; });
@@ -409,7 +488,7 @@ function buildMap(T, OrbitControls) {
   measure(); document.fonts.ready.then(measure);
 
   // Camera moves
-  let W = 1, H = 1, off = { x: 0, y: 0 }, offTo = { x: 0, y: 0 }, fly = null, focus = null, hover = null, dimTo = 0;
+  let W = 1, H = 1, headH = 72, off = { x: 0, y: 0 }, offTo = { x: 0, y: 0 }, fly = null, focus = null, hover = null, dimTo = 0;
   const narrow = () => innerWidth <= 760;
   const fit = r => { const w = W - 2 * Math.abs(offTo.x), h = H - 2 * Math.abs(offTo.y); return r / Math.sin(Math.atan(Math.tan(19 * Math.PI / 180) * Math.min(h, w) / H)); };
   function flyTo(dir, dist) {
@@ -421,9 +500,10 @@ function buildMap(T, OrbitControls) {
   function show(cur) {
     focus = cur; if (cur && uni.uOpen.value < .05) uni.uOpen.value = 1; // a link straight to a word skips the opening
     offTo = !cur ? { x: 0, y: 0 } : narrow() ? { x: 0, y: H * .25 - 30 } : { x: 200, y: 0 };
-    const family = cur && (cur.word ? new Set(leaves(cur.word.root).flatMap(w => w.path)) : null);
+    const chosen = cur && (cur.word ? leaves(cur.word.root) : cur.words), family = chosen && new Set(chosen.flatMap(w => w.path)); // a group has no list of its own
+    const lit = cur && !(chosen && !chosen.length);
     for (const [attr, own] of owners) { for (let i = 0; i < own.length; i++) attr.array[i] = !cur ? 0 : family ? +family.has(own[i]) : +(own[i].group === cur.group); attr.needsUpdate = true; }
-    dimTo = cur ? 1 : 0; controls.autoRotate = !cur && !calm && !touched;
+    dimTo = lit ? 1 : 0; controls.autoRotate = !cur && !calm && !touched;
     steps.forEach(s => s.el.remove()); steps = [];
     setTrail(cur && cur.word);
     if (cur && cur.word) {
@@ -433,14 +513,15 @@ function buildMap(T, OrbitControls) {
       const d = w.pos.clone().normalize(); // look from the side, so that the path is seen lengthways
       const a = level(d.clone().applyAxisAngle(V(0, 1, 0), .68)), b = level(d.clone().applyAxisAngle(V(0, 1, 0), -.68)), c = camera.position.clone().normalize();
       flyTo(a.dot(c) > b.dot(c) ? a : b, fit(narrow() ? 1.6 : 1.36));
-    } else if (cur) flyTo(level(patches[cur.group].dir.clone()), 1 + fit(Math.max(.34, Math.sin(patches[cur.group].ang) * 1.15)));
+    } else if (cur && cur.page) flyTo(camera.position, fit(narrow() ? 1.6 : 1.36));
+    else if (cur) flyTo(level(patches[cur.group].dir.clone()), 1 + fit(Math.max(.34, Math.sin(patches[cur.group].ang) * 1.15)));
     else flyTo(camera.position, fit(1.2));
   }
   let touched = false;
   controls.addEventListener("start", () => { touched = true; controls.autoRotate = false; fly = null; });
 
   function resize() {
-    W = innerWidth; H = innerHeight; const dpr = Math.min(devicePixelRatio, 2) * scale; uni.uRatio.value = W / H;
+    W = innerWidth; H = innerHeight; headH = $("header").offsetHeight; const dpr = Math.min(devicePixelRatio, 2) * scale; uni.uRatio.value = W / H;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; uni.uPx.value = dpr * Math.min(1, H / 700);
     camera.updateProjectionMatrix();
   }
@@ -468,13 +549,14 @@ function buildMap(T, OrbitControls) {
   // Choose which labels fit without touching each other. Most important first.
   let dirty = 0;
   function choose(now) {
-    const dist = camera.position.length(), taken = [], cw = focus && focus.word, right = focus && !narrow() ? W - 410 : W, bottom = focus && narrow() ? H * .5 : H, top = narrow() ? 116 : 64;
+    const dist = camera.position.length(), taken = [], cw = focus && focus.word, right = focus && !narrow() ? W - 410 : W, bottom = focus && narrow() ? H * .5 : H, top = headH - (narrow() ? 0 : 8);
     const bh = $("#hint").getBoundingClientRect(); if (!focus) taken.push([bh.left, bh.top, bh.right, bh.bottom]);
     const grown = trail ? T.MathUtils.clamp((now - trailStart) / RUN, 0, 1) : 0;
     // The word itself first, then the oldest form, then whatever still fits. The panel always lists every step.
     const order = steps.length ? [steps[steps.length - 1], ...steps.slice(0, -1)] : [];
     for (const s of order) {
       const [x, y] = project(s.pos), flip = x + 12 + s.w > right; const last = s.i && s.i === steps.length - 1; s.dx = last ? -s.w / 2 : flip ? -s.w - 12 : 12; s.dy = last ? narrow() ? 26 : 38 : -s.h / 2; const y0 = s.dy;
+      if (last) s.dx = T.MathUtils.clamp(x + s.dx, 6, right - s.w - 6) - x; // the chosen word stays readable at the edge of a phone
       let l = x + s.dx, t = y + s.dy; const hit = () => taken.some(b => l < b[2] && l + s.w > b[0] && t < b[3] && t + s.h > b[1]);
       for (let k = 0; k < 6 && hit(); k++) { const o = (k % 2 ? 1 : -1) * Math.ceil((k + 1) / 2) * 14; s.dy = y0 + o; t = y + s.dy; }
       const fits = !hit(); s.on = fits && grown * grown * (3 - 2 * grown) >= trail.at[s.i] - .02; if (fits) taken.push([l, t, l + s.w, t + s.h]);
@@ -487,7 +569,7 @@ function buildMap(T, OrbitControls) {
       if (it.word === cw && cw) continue;
       const ok = it.word && it.word === hover ? true
         : it.group ? !focus && f > .3 && uni.uOpen.value > .72
-        : cw ? it.word.root === cw.root : focus ? it.word.group === focus.group && f > .3 : close && f > .55;
+        : cw ? it.word.root === cw.root : focus ? (focus.words ? focus.words.includes(it.word) : it.word.group === focus.group) && f > .3 : close && f > .55;
       if (ok) { it.p = project(it.pos); it.key = rank(it) * 1e5 + (it.word ? Math.hypot(it.p[0] - right / 2, it.p[1] - H / 2) - (it.on ? 60 : 0) : -patches[it.group].list.length - (it.on ? 15 : 0)); cand.push(it); }
     }
     cand.sort((a, b) => a.key - b.key);

@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.ruskinbondalpine.wordseed",
+  "appName": "Wordseed",
+  "webDir": "www",
+  "backgroundColor": "#1f4236",
+  "zoomEnabled": false,
+  "plugins": {
+    "LocalNotifications": { "presentationOptions": ["banner", "list", "sound"] }
+  }
+}

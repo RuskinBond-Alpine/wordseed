@@ -17,6 +17,8 @@ Each seed is a word. The closer you get to the centre, the older the language. C
 - **Search:** look for a word, a meaning or a language.
 - **Surprise me:** jumps to a word with a story behind it.
 - **Word pages:** each shows the word's meaning, its path into English, words that share its root, and links to Merriam-Webster and Wiktionary.
+- **Save and share:** keep words for later under Saved. They stay on your device.
+- **Word of the day:** a new word with a story, on the opening screen.
 
 On a phone, drag the word page up to read it and down to close it.
 
@@ -50,7 +52,7 @@ There is nothing to install or build. Download the repository, then start any si
 python -m http.server 8000
 ```
 
-Then open <http://localhost:8000>. You need an internet connection, because the 3D library and fonts load from the web.
+Then open <http://localhost:8000>. The 3D library and fonts are included, so it works without an internet connection.
 
 ## Add a word
 
@@ -81,6 +83,9 @@ The language codes and groups are listed at the top of the same file. Words whos
 | `words.js` | The words, meanings, languages and groups |
 | `app.js` | Reads the words, runs search and word pages, and draws the dandelion |
 | `style.css` | Colours and layout |
+| `fonts/`, `vendor/` | The fonts and the 3D library |
+| `privacy.html`, `licences.html`, `text.css` | The privacy policy, open-source licences and their style |
+| `app/` | The iPhone and iPad app ([how to build it](app/README.md)) |
 | `docs/` | Pictures for this README |
 
 The dandelion is drawn with [Three.js](https://threejs.org/). The fonts are Gentium Book Plus and Familjen Grotesk. If your device is set to reduce motion, the breeze and opening animation are turned off.
@@ -91,4 +96,4 @@ Word histories are often debated. Dates here are approximate, sources can differ
 
 ## License
 
-Wordseed is free to use, change and share under the [MIT License](LICENSE). Three.js and the fonts load from the web and have their own licenses.
+Wordseed is free to use, change and share under the [MIT License](LICENSE). Three.js and the fonts have their own licenses, listed in [`licences.html`](licences.html).
