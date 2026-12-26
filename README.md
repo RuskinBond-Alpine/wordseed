@@ -87,3 +87,7 @@ The dandelion is drawn with [Three.js](https://threejs.org/). The fonts are Gent
 ## How accurate is it?
 
 Word histories are often debated. Dates here are approximate, sources can differ, and not every story has been checked line by line. Forms marked with a star (*) were never written down: linguists worked them out by comparing later languages. Use the dictionary links on each word page to check further.
+
+## License
+
+Wordseed is free to use, change and share under the [MIT License](LICENSE). Three.js and the fonts load from the web and have their own licenses.
