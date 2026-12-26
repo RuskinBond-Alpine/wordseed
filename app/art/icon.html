@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Wordseed app icon</title>
+<!-- The app icon, drawn by script. Open at 1024 x 1024 and take a screenshot to export it. -->
+<style>html,body{margin:0;background:#2e5846}canvas{display:block;width:1024px;height:1024px}</style><canvas id="c" width="1024" height="1024"></canvas><script>
+const x = c.getContext("2d"), TAU = Math.PI * 2;
+let g = x.createLinearGradient(0, 0, 0, 1024); g.addColorStop(0, "#3f7a5c"); g.addColorStop(1, "#0f2a23"); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+g = x.createRadialGradient(300, 200, 0, 300, 200, 720); g.addColorStop(0, "#d9c97355"); g.addColorStop(1, "#d9c97300"); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+x.lineCap = "round";
+const X = 480, Y = 580, R = 322;
+x.strokeStyle = "#8fae6c"; x.lineWidth = 26; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + 6, 850, X + 40, 1060); x.stroke();
+function puff(px, py, a, s, col, w) { // one seed's parasol, opening away from the centre
+  x.save(); x.translate(px, py); x.rotate(a); x.strokeStyle = col; x.lineWidth = w;
+  for (let i = -4; i <= 4; i++) { const b = i * .3; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(b) * s, Math.sin(b) * s); x.stroke(); }
+  x.restore();
+}
+const N = 17, gap = 14; // the seed at the upper right has let go
+for (let i = 0; i < N; i++) {
+  const a = i / N * TAU, ex = X + Math.cos(a) * R * .74, ey = Y + Math.sin(a) * R * .74;
+  if (i === gap) continue;
+  x.strokeStyle = "#fffbeacc"; x.lineWidth = 9; x.beginPath(); x.moveTo(X, Y); x.lineTo(ex, ey); x.stroke();
+  puff(ex, ey, a, 88, "#fffbea", 8);
+}
+x.fillStyle = "#6b4a2c"; x.beginPath(); x.arc(X, Y, 50, 0, TAU); x.fill();
+x.fillStyle = "#b98f56"; for (let i = 0; i < 30; i++) { const r = 42 * Math.sqrt((i + .5) / 30), a = i * 2.39996; x.beginPath(); x.arc(X + r * Math.cos(a), Y + r * Math.sin(a), 4.5, 0, TAU); x.fill(); }
+{ // the word on its way
+  const a = gap / N * TAU, d = R * 1.4, ex = X + Math.cos(a) * d, ey = Y + Math.sin(a) * d, sx = X + Math.cos(a) * R * .9, sy = Y + Math.sin(a) * R * .9;
+  x.strokeStyle = "#ffd873"; x.lineWidth = 12; x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, ey); x.stroke();
+  puff(ex, ey, a, 112, "#ffd873", 12);
+  x.save(); x.translate(sx, sy); x.rotate(a); x.fillStyle = "#ffd873"; x.beginPath(); x.ellipse(0, 0, 32, 14, 0, 0, TAU); x.fill(); x.restore();
+}
+</script>
