@@ -13,8 +13,9 @@ for (const line of WORD_DATA.split("\n")) {
   const t = line.trim();
   if (!t) continue;
   if (t.startsWith("## ")) { group = t.slice(3); if (!GROUPS[group]) problems.push("unknown group " + group); continue; }
-  const [text, cent, path, story = ""] = t.split("|");
+  const [text, cent, meaning, path, story = ""] = t.split("|");
   if (!path) { problems.push("bad line: " + t); continue; }
+  if (!meaning) problems.push("no meaning for " + text);
   let prev = null;
   for (const step of path.split(">")) {
     const [, lang, form, gloss = ""] = step.match(/^([a-z]+):([^=]+)=?(.*)$/) || [];
@@ -27,7 +28,7 @@ for (const line of WORD_DATA.split("\n")) {
     else if (prev && n.parent !== prev) problems.push(`${text}: ${id} has two parents, ${n.parent.id} and ${prev.id}`);
     prev = n;
   }
-  const w = { word: true, text, cent: +cent, story, group, parent: prev, kids: [], i: words.length };
+  const w = { word: true, text, cent: +cent, meaning, story, group, parent: prev, kids: [], i: words.length };
   prev.kids.push(w); words.push(w);
 }
 const chain = n => { const c = []; for (; n; n = n.parent) c.unshift(n); return c; };
@@ -60,7 +61,7 @@ function wordPage(w) {
     ? `<li><span class="lang">English</span><span class="form">${esc(n.text)}</span></li>`
     : `<li><span class="lang">${LANGS[n.lang][0]}</span><span class="form" ${n.lang === "en" ? "" : 'translate="no"'}>${esc(n.form)}</span>${n.gloss ? `<span class="gloss">${esc(n.gloss)}</span>` : ""}</li>`).join("");
   panel.innerHTML = bar(`<a class="link" style="text-decoration:none;--c:${color(w.group)}" href="#from/${w.group}"><i class="dot"></i>${GROUPS[w.group][0]}</a>`) +
-    `<h2>${esc(w.text)}</h2><p class="lede">${when(w)}</p>` +
+    `<h2>${esc(w.text)}</h2>${w.meaning ? `<p class="meaning">${esc(w.meaning)}</p>` : ""}<p class="lede">${when(w)}</p>` +
     (w.story ? `<p class="story">${esc(w.story)}</p>` : "") +
     `<div class="acts">${"speechSynthesis" in window ? `<button class="btn soft" data-say>Hear it</button>` : ""}${map ? `<button class="btn soft" data-replay>Replay the journey</button>` : ""}</div>` +
     `<ol class="path" style="--c:${color(w.group)}">${steps}</ol>` +
