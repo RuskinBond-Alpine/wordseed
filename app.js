@@ -44,7 +44,10 @@ window.wordseed = { words, nodes, problems };
 /* ---------- 2. pages and search ---------- */
 const panel = $("#panel"), color = g => GROUPS[g][1];
 const href = w => "#word/" + encodeURIComponent(w.text);
-const source = w => `https://en.wiktionary.org/wiki/${encodeURIComponent((SOURCE_PAGES[w.text] || w.text).replace(/ /g, "_"))}#English`;
+const page = w => SOURCE_PAGES[w.text] || w.text;
+const webster = w => `https://www.merriam-webster.com/dictionary/${encodeURIComponent(page(w))}`;
+const source = w => `https://en.wiktionary.org/wiki/${encodeURIComponent(page(w).replace(/ /g, "_"))}#English`;
+const out = (url, name) => `<a href="${url}" target="_blank" rel="noopener">${name}<span class="sr"> (opens in a new tab)</span></a>`;
 const ord = n => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
 const when = w => w.cent ? `In English since about the ${ord(w.cent)} century` : "In English since before 1100";
 const chip = w => `<li><a href="${href(w)}" style="--c:${color(w.group)}"><i class="dot"></i>${esc(w.text)}</a></li>`;
@@ -63,7 +66,7 @@ function wordPage(w) {
     `<ol class="path" style="--c:${color(w.group)}">${steps}</ol>` +
     (kin.length ? `<h3>Grew from the same root</h3><ul class="chips">${kin.map(chip).join("")}</ul>` : "") +
     (w.path.some(n => n.form && n.form.startsWith("*")) ? `<p class="note">A star (*) marks a form nobody wrote down. Linguists worked it out by comparing later languages.</p>` : "") +
-    `<p class="note"><a href="${source(w)}" target="_blank" rel="noopener">Check “${esc(w.text)}” on Wiktionary<span class="sr"> (opens in a new tab)</span></a><br>Dates here are approximate, and sources can differ.</p>`;
+    `<p class="note">Check “${esc(w.text)}” on ${out(webster(w), "Merriam-Webster")} or ${out(source(w), "Wiktionary")}.<br>Dates here are approximate, and sources can differ.</p>`;
 }
 function groupPage(g) {
   const list = words.filter(w => w.group === g).sort((a, b) => a.text.localeCompare(b.text));
@@ -202,11 +205,11 @@ function buildMap(T, OrbitControls) {
     add(T.LineSegments, pos, own, { tint: [col, 3], alpha: [al, 1] }, material("void main(){ shade(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }", "void main(){ gl_FragColor = vC; }"));
   }
   { // the feathery tuft on every seed, swaying slightly
-    const pos = [], own = [], col = [], al = [], sway = [], hairs = 26;
+    const pos = [], own = [], col = [], al = [], sway = [], fit = Math.min(1, Math.sqrt(600 / words.length)), hairs = Math.round(8 + 18 * fit); // more words, smaller tufts
     for (const w of words) {
       const d = w.pos.clone().normalize(), [u, v] = frame(d), c = tint(w);
       for (let i = 0; i < hairs; i++) {
-        const a = i * 2.39996, s = .068 * Math.sqrt((i + 1) / hairs), tip = w.pos.clone().addScaledVector(d, .085 - s * .45).addScaledVector(u, Math.cos(a) * s).addScaledVector(v, Math.sin(a) * s);
+        const a = i * 2.39996, s = .068 * fit * Math.sqrt((i + 1) / hairs), tip = w.pos.clone().addScaledVector(d, .085 * fit - s * .45).addScaledVector(u, Math.cos(a) * s).addScaledVector(v, Math.sin(a) * s);
         pos.push(...w.pos, ...tip); own.push(w, w); col.push(...c, ...c); al.push(.75, .5); sway.push(0, 1);
       }
     }

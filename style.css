@@ -77,7 +77,7 @@ header>*{pointer-events:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .chips a{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 13px;border-radius:19px;background:var(--wash);text-decoration:none;font:400 18px/1.2 var(--word)}
 .chips a:hover{background:#dfe8f8}
-.note a{display:inline-block;padding:6px 0;font-size:16px;font-weight:500;color:var(--ink);text-underline-offset:3px}
+.note a{padding:6px 0;font-size:16px;font-weight:500;color:var(--ink);text-underline-offset:3px}
 .note{font-size:14px;color:var(--ink-2);margin:26px 0 0}
 
 @media (max-width:760px){
