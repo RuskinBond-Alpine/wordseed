@@ -16,7 +16,7 @@ Each seed is a word. The closer you get to the centre, the older the language. C
 - **Pick a language:** choose a name on the dandelion to see the words that came through it.
 - **Search:** look for a word, a meaning or a language.
 - **Surprise me:** jumps to a word with a story behind it.
-- **Word pages:** each shows the word's path into English, words that share its root, and links to Merriam-Webster and Wiktionary.
+- **Word pages:** each shows the word's meaning, its path into English, words that share its root, and links to Merriam-Webster and Wiktionary.
 
 On a phone, drag the word page up to read it and down to close it.
 
@@ -57,17 +57,18 @@ Then open <http://localhost:8000>. You need an internet connection, because the 
 All the words are in [`words.js`](words.js). Add one line under its group's heading:
 
 ```
-word|century|path|story
+word|century|meaning|path|story
 ```
 
 For example:
 
 ```
-tea|17|zh:chá=tea>nan:tê>ms:teh>nl:thee|Countries supplied by sea from Fujian mostly say tea.
+tea|17|A drink made by steeping dried leaves in hot water.|zh:chá=tea>nan:tê>ms:teh>nl:thee|Countries supplied by sea from Fujian mostly say tea.
 ```
 
 - **Century:** when the word reached English. Use `0` for Old English, before about 1100.
-- **Path:** the oldest form first, with steps separated by `>`. Each step is `language:form=meaning`, and the meaning is optional.
+- **Meaning:** what the word means today, in one short line.
+- **Path:** the oldest form first, with steps separated by `>`. Each step is `language:form=meaning`, and the meaning of a step is optional.
 - **Story:** one optional line.
 
 The language codes and groups are listed at the top of the same file. Words whose paths share a step are linked as relatives. If a line has a mistake, such as an unknown language or a repeated word, a warning appears in the browser console.
@@ -77,7 +78,7 @@ The language codes and groups are listed at the top of the same file. Words whos
 | File | What it does |
 | --- | --- |
 | `index.html` | The page |
-| `words.js` | The words, languages and groups |
+| `words.js` | The words, meanings, languages and groups |
 | `app.js` | Reads the words, runs search and word pages, and draws the dandelion |
 | `style.css` | Colours and layout |
 | `docs/` | Pictures for this README |

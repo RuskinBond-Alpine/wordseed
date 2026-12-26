@@ -66,6 +66,7 @@ header>*{pointer-events:auto}
 #panel h2{font:700 46px/1.05 var(--word);margin:0;overflow-wrap:anywhere;text-wrap:balance}
 #panel h2.area{font-size:34px}
 #panel h3{font:600 16px/1.3 var(--ui);margin:28px 0 10px}
+.meaning{font-size:18px;line-height:1.4;margin:10px 0 0;text-wrap:pretty}
 .lede{margin:8px 0 0;color:var(--ink-2);text-wrap:pretty}
 .story{font:400 19px/1.5 var(--word);margin:18px 0 0;text-wrap:pretty}
 .acts{display:flex;gap:8px;margin-top:18px}
