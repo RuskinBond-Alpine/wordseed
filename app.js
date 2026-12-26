@@ -283,6 +283,7 @@ function buildMap(T, OrbitControls) {
           gl_FragColor = vec4(c + (h(dot(gl_FragCoord.xy, vec2(.013, .717))) - .5) / 200., 1.);
         }` })), -10);
   }
+  let stalk; // stays upright on screen while the head turns on it
   { // the stalk and the little cushion the seeds sit on
     const bend = new T.CatmullRomCurve3([V(0, -.05, 0), V(.01, -.7, 0), V(.05, -1.6, .03), V(.2, -3, .1), V(.5, -5, .2)]);
     const solid = new T.ShaderMaterial({ uniforms: uni,
@@ -292,7 +293,7 @@ function buildMap(T, OrbitControls) {
         vec3 c = mix(mix(vec3(.10, .20, .12), vec3(.50, .58, .32), l), vec3(.66, .56, .38), smoothstep(-.12, .05, w.y) * .6) + vec3(.55, .48, .24) * e * l;
         vec2 k = vec2(atan(w.z, w.x) * 7., w.y * 60.); k.x += .5 * mod(floor(k.y), 2.); c *= 1. - .3 * step(-.12, w.y) * smoothstep(.4, .15, length(fract(k) - .5));
         gl_FragColor = vec4(c * mix(1., .55, uDim), 1.); }` });
-    put(new T.Mesh(new T.TubeGeometry(bend, 40, .034, 12), solid), 0); put(new T.Mesh(new T.SphereGeometry(.105, 32, 20).scale(1, .82, 1), solid), 0);
+    stalk = put(new T.Mesh(new T.TubeGeometry(bend, 40, .034, 12), solid), 0); put(new T.Mesh(new T.SphereGeometry(.105, 32, 20).scale(1, .82, 1), solid), 0);
   }
   { // stems
     const pos = [], who = [], col = [], al = [], seg = 12;
@@ -538,7 +539,7 @@ function buildMap(T, OrbitControls) {
     if (now - dirty > 110) { dirty = now; choose(now); }
     for (const it of items) if (it.on) { const [x, y] = project(it.pos); it.el.style.transform = `translate(${(x - it.w / 2).toFixed(1)}px,${(y - it.h / 2 + (it.drop || 0)).toFixed(1)}px)`; }
     for (const s of steps) { const [x, y] = project(s.pos); s.el.style.transform = `translate(${(x + (s.dx || 12)).toFixed(1)}px,${(y + (s.dy || 0)).toFixed(1)}px)`; }
-    renderer.render(scene, camera);
+    stalk.quaternion.copy(camera.quaternion); renderer.render(scene, camera);
   }
   requestAnimationFrame(tick);
   return { show, gust() { if (calm) return; gustAt = performance.now(); uni.uGustDir.value.set(1, .15, 0).applyQuaternion(camera.quaternion).normalize(); }, replay() { trailStart = performance.now() + (calm ? -1e5 : 450); }, camera, patches };
